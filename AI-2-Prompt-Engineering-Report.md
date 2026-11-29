@@ -23,7 +23,7 @@ Every prompt below was actually sent and every model output below was actually r
 |---|---|
 | Model | Claude Sonnet 5.5 (`claude-sonnet-5-5`) |
 | Environment | Claude's agent harness. Each run was an independent subagent call with a fresh context, so no run could see another run's prompt or output. |
-| Number of runs | 22 total (5 zero-shot, 5 few-shot, 1 direct, 1 CoT, 5 JSON attempt 1, 5 JSON attempt 2). Each prompt was run **once**. |
+| Number of runs | 29 total (5 zero-shot, 5 few-shot, 1 direct, 1 CoT, 6 JSON Attempt 1 with the revised prompt, 6 JSON Attempt 2, plus 5 earlier JSON Attempt 1 runs with the original prompt). The extra runs are input 1 being rerun after its wording changed; the superseded runs are kept in Section 5.3 for transparency. Each prompt was run **once**. |
 | Temperature / sampling | **Not configurable and not exposed** in this environment. Default settings were used. No temperature value is claimed. |
 | JSON mode / structured-output API | **Not used.** The JSON results in Section 5 come from prompt wording alone. |
 | Run date | 2026-11-29 |
@@ -54,13 +54,13 @@ Compare how providing examples affects classification of customer support ticket
 
 **Expected labels.** The brief did not supply ground-truth labels, so the report author defined them. They were written down **while preparing this report, after the outputs had been seen**, and urgency is inherently subjective. Category accuracy is therefore reported separately because it is much less subjective.
 
-| # | Ticket | Expected label | Rationale |
-|---|---|---|---|
-| 1 | "I was charged twice for my Pro subscription this month. Can you refund one charge?" | `BILLING \| MEDIUM` | Billing error, money affected, service still works. HIGH is also defensible. |
-| 2 | "When I try to export the data from the dashboard, I always get a 500 error." | `BUG \| HIGH` | Reproducible server error blocking a feature. |
-| 3 | "It would be great if there was a dark mode for the mobile app." | `FEATURE_REQUEST \| LOW` | Nice-to-have enhancement. |
-| 4 | "I've forgotten my password and no reset link came through after 20 minutes." | `ACCOUNT \| MEDIUM` | Locked out, but a standard recovery issue. |
-| 5 | "Is it possible for me to change the payment method to an annual one and get an invoice?" | `BILLING \| LOW` | Informational billing request. |
+| # | Ticket | Expected category | Expected urgency | Rationale |
+|---|---|---|---|---|
+| 1 | "I was charged twice for my Pro subscription this month. Can you refund one charge?" | BILLING | MEDIUM | Billing error, money affected, service still works. HIGH is also defensible. |
+| 2 | "When I try to export the data from the dashboard, I always get a 500 error." | BUG | HIGH | Reproducible server error blocking a feature. |
+| 3 | "It would be great if there was a dark mode for the mobile app." | FEATURE_REQUEST | LOW | Nice-to-have enhancement. |
+| 4 | "I've forgotten my password and no reset link came through after 20 minutes." | ACCOUNT | MEDIUM | Locked out, but a standard recovery issue. |
+| 5 | "Is it possible for me to change the payment method to an annual one and get an invoice?" | BILLING | LOW | Informational billing request. |
 
 ### 3.2 Zero-shot prompt
 
@@ -79,13 +79,15 @@ Prompts for tickets 2–5 are identical except that the `Ticket:` line contains 
 
 ### 3.3 Five actual zero-shot outputs
 
-| Ticket | Raw output (exact) |
-|---|---|
-| 1 | `BILLING | MEDIUM` |
-| 2 | `BUG | HIGH` |
-| 3 | `FEATURE_REQUEST | LOW` |
-| 4 | `ACCOUNT | MEDIUM` |
-| 5 | `BILLING | LOW` |
+Each response was exactly one line (the "Ticket N:" label is added here only to show which ticket it belongs to):
+
+````
+Ticket 1: BILLING | MEDIUM
+Ticket 2: BUG | HIGH
+Ticket 3: FEATURE_REQUEST | LOW
+Ticket 4: ACCOUNT | MEDIUM
+Ticket 5: BILLING | LOW
+````
 
 ### 3.4 Few-shot prompt
 
@@ -121,31 +123,35 @@ The framing lines `Examples:`, `Now classify this ticket:` and the trailing `Out
 
 ### 3.5 Five actual few-shot outputs
 
-| Ticket | Raw output (exact) |
-|---|---|
-| 1 | `BILLING | HIGH` |
-| 2 | `BUG | HIGH` |
-| 3 | `FEATURE_REQUEST | LOW` |
-| 4 | `ACCOUNT | MEDIUM` |
-| 5 | `BILLING | LOW` |
+Each response was exactly one line (the "Ticket N:" label is added here only to show which ticket it belongs to):
+
+````
+Ticket 1: BILLING | HIGH
+Ticket 2: BUG | HIGH
+Ticket 3: FEATURE_REQUEST | LOW
+Ticket 4: ACCOUNT | MEDIUM
+Ticket 5: BILLING | LOW
+````
 
 ### 3.6 Comparison table
 
-| # | Expected | Zero-shot | Zero-shot exact match | Few-shot | Few-shot exact match |
-|---|---|---|---|---|---|
-| 1 | `BILLING \| MEDIUM` | `BILLING \| MEDIUM` | Yes | `BILLING \| HIGH` | No (urgency differs) |
-| 2 | `BUG \| HIGH` | `BUG \| HIGH` | Yes | `BUG \| HIGH` | Yes |
-| 3 | `FEATURE_REQUEST \| LOW` | `FEATURE_REQUEST \| LOW` | Yes | `FEATURE_REQUEST \| LOW` | Yes |
-| 4 | `ACCOUNT \| MEDIUM` | `ACCOUNT \| MEDIUM` | Yes | `ACCOUNT \| MEDIUM` | Yes |
-| 5 | `BILLING \| LOW` | `BILLING \| LOW` | Yes | `BILLING \| LOW` | Yes |
+| Ticket | Expected category | Expected urgency | Zero-shot category | Zero-shot urgency | Zero-shot exact match | Few-shot category | Few-shot urgency | Few-shot exact match |
+|---|---|---|---|---|---|---|---|---|
+| 1 | BILLING | MEDIUM | BILLING | MEDIUM | Yes | BILLING | HIGH | No (urgency differs) |
+| 2 | BUG | HIGH | BUG | HIGH | Yes | BUG | HIGH | Yes |
+| 3 | FEATURE_REQUEST | LOW | FEATURE_REQUEST | LOW | Yes | FEATURE_REQUEST | LOW | Yes |
+| 4 | ACCOUNT | MEDIUM | ACCOUNT | MEDIUM | Yes | ACCOUNT | MEDIUM | Yes |
+| 5 | BILLING | LOW | BILLING | LOW | Yes | BILLING | LOW | Yes |
 
 | Metric | Zero-shot | Few-shot |
 |---|---|---|
 | Category correct | 5/5 (100%) | 5/5 (100%) |
 | Exact match (category + urgency) | 5/5 (100%) | 4/5 (80%) |
-| Outputs in exact `CATEGORY \| URGENCY` format | 5/5 | 5/5 |
+| Outputs in the requested two-part format | 5/5 | 5/5 |
 | Outputs containing extra explanation | 0/5 | 0/5 |
 | Tickets where the two methods disagreed | 1 (ticket 1, urgency only) | |
+
+**Sensitivity to the expected labels.** Urgency scoring depends on who writes the labels. If ticket 1 were labelled BILLING / HIGH and ticket 4 ACCOUNT / HIGH instead, zero-shot exact match would be 3/5 and few-shot 4/5, because both methods returned MEDIUM for ticket 4. Category accuracy would stay 5/5 for both. This is why the category-only metric is the more reliable comparison.
 
 ### 3.7 Observations
 
@@ -232,6 +238,8 @@ Calculate the total net amount Maya spent across both days.
 **Final answer: Maya's total net spending across both days is $30.50.**
 ````
 
+**Clarification:** The +$4 represents money received as a refund. Therefore, it is subtracted from Tuesday's purchase cost when calculating net spending.
+
 ### 4.6 Comparison
 
 | Question | Result |
@@ -266,13 +274,13 @@ Target schema used for evaluation:
 }
 ```
 
-(The Attempt 2 prompt allows `"name": "string or null"`. Attempt 1 did not specify any schema.)
+(The Attempt 2 prompt allows `"name": "string or null"`. Attempt 1 named the four fields to extract but gave no schema, key names, or format.)
 
 ### 5.2 Five test inputs
 
 | # | Input |
 |---|---|
-| 1 | "Just a reminder that Priya repaid me 45 dollars yesterday, Nov 24th, 2026, for the pizza." |
+| 1 | "Priya repaid me 45 US dollars on Nov 24th, 2026, for the pizza." |
 | 2 | "Acme Cloud Services Invoice #8821. Amount Due: $1,299.50 by 2026-12-01. Kindly pay." |
 | 3 | "Purchased coffee at Blue Bottle worth ₹350 on 15/11/2026. Didn't enter this expense before." |
 | 4 | "19.99 EUR refund to Alex Mercer. Date not available on receipt." |
@@ -293,12 +301,72 @@ Target schema used for evaluation:
 Prompt (full text for input 1; only the `Input:` line changed for inputs 2–5):
 
 ```
+Extract the following information from the text:
+
+1. Person or vendor name
+2. Transaction date
+3. Transaction amount
+4. Currency
+
+Return the information as JSON.
+
+Do not use a predefined JSON schema.
+Do not provide examples.
+Do not include explanations.
+
+Input: "Priya repaid me 45 US dollars on Nov 24th, 2026, for the pizza."
+```
+
+This prompt was revised after review. The first version asked for only name, date and amount, so it never requested currency, which the target schema requires. That made the comparison unfair. All five inputs were rerun with the revised prompt, and the outputs below are from that rerun.
+
+**Actual outputs** (exact):
+
+Input 1:
+````
+{"name": "Priya", "transaction_date": "2026-11-24", "transaction_amount": 45, "currency": "USD"}
+````
+
+Input 2:
+````
+```json
+{
+  "vendor_name": "Acme Cloud Services",
+  "transaction_date": "2026-12-01",
+  "transaction_amount": 1299.50,
+  "currency": "USD"
+}
+```
+````
+
+Input 3:
+````
+{"vendor":"Blue Bottle","transaction_date":"15/11/2026","amount":350,"currency":"INR"}
+````
+
+Input 4:
+````
+{"name": "Alex Mercer", "date": null, "amount": 19.99, "currency": "EUR"}
+````
+
+Input 5:
+````
+{"vendor":"Spotify","transaction_date":"2026-11-03","transaction_amount":16.99,"currency":"USD"}
+````
+
+<details>
+<summary>Earlier runs (superseded)</summary>
+
+**A. Original Attempt 1 prompt, original input 1 wording**
+
+Prompt used (only the `Input:` line changed):
+
+```
 Extract the person or vendor name, date, and amount from the following text and return the result as JSON.
 
 Input: "Just a reminder that Priya repaid me 45 dollars yesterday, Nov 24th, 2026, for the pizza."
 ```
 
-**Actual outputs** (exact, including the Markdown code fences the model added):
+Actual outputs (exact):
 
 Input 1:
 ````
@@ -358,6 +426,22 @@ Input 5:
 ```
 ````
 
+All five were wrapped in code fences, three used `vendor` instead of `name`, and two omitted currency. The prompt did not ask for currency, which is why it was revised.
+
+**B. Original wording of input 1** (`"Just a reminder that Priya repaid me 45 dollars yesterday, Nov 24th, 2026, for the pizza."`). This was replaced because "yesterday" contradicts the report date of 2026-11-29. It was run under both current prompts before being replaced:
+
+Attempt 1 (revised prompt), output:
+````
+{"name":"Priya","date":"2026-11-24","amount":45,"currency":"USD"}
+````
+
+Attempt 2 (explicit schema), output:
+````
+{"name": "Priya", "date": "2026-11-24", "amount": 45.0, "currency": "USD"}
+````
+
+</details>
+
 ### 5.4 Attempt 2 – explicit schema prompt and outputs
 
 Prompt (full text for input 1; only the `Input:` line changed for inputs 2–5):
@@ -387,7 +471,7 @@ Rules:
 7. Do not include explanations or Markdown code blocks.
 8. Return valid JSON for every input.
 
-Input: "Just a reminder that Priya repaid me 45 dollars yesterday, Nov 24th, 2026, for the pizza."
+Input: "Priya repaid me 45 US dollars on Nov 24th, 2026, for the pizza."
 ```
 
 **Actual outputs** (exact):
@@ -421,15 +505,17 @@ Input 5:
 
 An output is counted as **completely correct** only if all of these hold: (a) the raw response parses as JSON **as returned** (no code fences or extra text), (b) it matches the required schema (key `name`, plus `date`, `amount`, `currency`), (c) all four fields are present with correct types, (d) the date is correctly normalized (or `null` when missing), and (e) the values are right. Valid syntax alone does not count.
 
-**Attempt 1**
+**Attempt 1** (revised prompt)
 
-| # | Raw response parses as-is? | All 4 schema fields present? | Types correct? | Date correct? | Missing info handled? | Completely correct? |
-|---|---|---|---|---|---|---|
-| 1 | No (code fence) | Yes (`name`, `date`, `amount`, `currency`) | Yes | Yes | n/a | **No** (fence only) |
-| 2 | No (code fence) | No (`vendor` instead of `name`; no `currency`) | Yes | Yes | n/a | **No** |
-| 3 | No (code fence) | No (`vendor` instead of `name`) | Yes | Yes (15/11/2026 → 2026-11-15) | n/a | **No** |
-| 4 | No (code fence) | Yes | Yes | Yes (`null`) | Yes | **No** (fence only) |
-| 5 | No (code fence) | No (`vendor` instead of `name`; no `currency`) | Yes | Yes | n/a | **No** |
+| # | Raw response parses as-is? | Schema key names used? | All 4 fields present? | Types correct? | Date correct? | Missing info handled? | Completely correct? |
+|---|---|---|---|---|---|---|---|
+| 1 | Yes | No (`transaction_date`, `transaction_amount`) | Yes (by content) | Yes | Yes (2026-11-24) | n/a | **No** |
+| 2 | No (code fence) | No (`vendor_name`, `transaction_date`, `transaction_amount`) | Yes (by content) | Yes | Yes (2026-12-01) | n/a | **No** |
+| 3 | Yes | No (`vendor`, `transaction_date`) | Yes (by content) | Yes | No (`15/11/2026`, not normalized) | n/a | **No** |
+| 4 | Yes | Yes | Yes | Yes | Yes (`null`) | Yes | **Yes** |
+| 5 | Yes | No (`vendor`, `transaction_date`, `transaction_amount`) | Yes (by content) | Yes | Yes (2026-11-03) | n/a | **No** |
+
+The Attempt 1 prompt did not define key names, so a key mismatch is expected. It is still counted as a failure because the measure is compliance with the required schema.
 
 **Attempt 2**
 
@@ -452,18 +538,20 @@ Success Rate = (completely correct outputs / 5) × 100
 
 | Attempt | Strict (as defined above) | Alternate view |
 |---|---|---|
-| Attempt 1 – simple prompt | **0/5 = 0%** | Ignoring the code fences, 2/5 = 40% (inputs 1 and 4 match the schema; inputs 2, 3, 5 use the key `vendor` and/or omit `currency`) |
+| Attempt 1 – simple prompt (revised) | **1/5 = 20%** | Tolerating different key names and ignoring the code fence: 4/5 = 80% (only input 3 still fails, because its date was left as `15/11/2026`) |
 | Attempt 2 – explicit schema | **5/5 = 100%** | If an exact `"Spotify"` name were required for input 5: 4/5 = 80% |
 
 All 10 outputs are syntactically valid JSON once any code fence is removed, so syntactic validity alone would have scored both attempts 100% and hidden the real difference.
 
 ### 5.7 Observations
 
-- **The simple prompt was unreliable for a program consuming the output.** The model added Markdown code fences to all five responses, so none would parse directly with a JSON parser. It also chose different key names across inputs (`name` for two, `vendor` for three) and omitted `currency` in two of five.
-- **This is expected given the prompt**, which named neither a schema nor a currency field. Attempt 1 demonstrates what happens without constraints, not a model deficiency.
-- **The explicit schema prompt fixed all of these issues in this test.** Exact key names, an explicit rule to return `null` for missing dates, a rule that amount be a number, and a ban on code fences all appeared to be followed. The no-fence rule in particular removed the formatting failure seen in Attempt 1.
+- **The simple prompt was unreliable for a program consuming the output, even with all four fields named.** Strict success was 1/5 (only input 4). The model used inconsistent key names across inputs (`name` and `vendor`/`vendor_name` for the name, `date` and `transaction_date`, `amount` and `transaction_amount`), wrapped one response in a Markdown code fence, and left one date as `15/11/2026` instead of normalizing it.
+- Input 1 matched the schema keys when it was first run with its original wording but did not after the wording changed (see the superseded runs in 5.3). The wording change and ordinary run-to-run variation cannot be separated with one run each.
+- **Value extraction itself was good.** Names, amounts and currencies were right in all five outputs, and four of five dates were correct. Most of the failures concern naming and format, not understanding.
+- **Key naming is expected to vary when no schema is given**, so this shows what happens without constraints, not a model deficiency. Formatting also varied between prompt wordings: code fences appeared in 5/5 outputs under the original prompt and in 1/5 under the revised one. That variability is itself an argument for stating the format explicitly.
+- **The explicit schema prompt fixed all of these issues in this test.** Exact key names, a rule to normalize dates and return `null` when missing, a rule that amount be a number, and a ban on code fences were all followed.
 - **The two attempts differ in several ways at once** (role statement, schema, eight rules, no-fence instruction). This experiment cannot say which element mattered most. Isolating them would require adding one element at a time.
-- **No JSON mode or structured-output API was used.** The 100% result is from prompt wording only, on five clean inputs and one run each. Messier inputs (multiple amounts, ambiguous dates such as 03/04/2026, currencies outside USD/EUR/INR) were not tested and could break it.
+- **No JSON mode or structured-output API was used.** The 100% result comes from prompt wording only, on five clean inputs and one run each. Messier inputs (multiple amounts, ambiguous dates such as 03/04/2026, currencies outside USD/EUR/INR) were not tested and could break it.
 - Two items needed judgement (the due date in input 2, the plan name in input 5), so even the 100% figure rests partly on how the rules are interpreted.
 
 ---
@@ -474,7 +562,7 @@ All 10 outputs are syntactically valid JSON once any code fence is removed, so s
 |---|---|---|
 | Few-shot vs zero-shot (classification) | Same category accuracy (5/5 both); one urgency change on a subjective item | **No measurable accuracy gain.** Format adherence was already perfect with a clear instruction. |
 | Chain-of-thought vs direct (arithmetic) | Both answers correct (`$30.50`) | **No accuracy gain.** Added transparency and verifiable intermediate steps. |
-| Explicit schema and rules (JSON) | 0/5 → 5/5 strict success | **Clear gain.** Removed code fences, fixed key names, and ensured all fields were present. |
+| Explicit schema and rules (JSON) | 1/5 → 5/5 strict success | **Clear gain.** Fixed key names and date format, and removed code-fence variability. |
 
 1. The technique that visibly helped was the one that **constrained the output format**. Techniques aimed at improving reasoning or judgement showed no gain on these easy tasks.
 2. A technique that doesn't help on an easy task is not evidence it is useless. It is evidence that the task was already within the model's reach. Harder test sets are needed to show their value.
@@ -485,6 +573,6 @@ All 10 outputs are syntactically valid JSON once any code fence is removed, so s
 
 ## 7. Conclusion
 
-Three experiments were run on Claude Sonnet 5.5 with 22 independent prompt executions, all documented with exact prompts and raw outputs. Few-shot prompting and chain-of-thought did not improve accuracy on these tasks because the zero-shot and direct baselines were already correct. They changed only a subjective urgency label and the visibility of intermediate steps. Explicit schema instructions made the largest difference: strict JSON success rose from 0% to 100% on the five test inputs.
+Three experiments were run on Claude Sonnet 5.5 with 29 independent prompt executions, all documented with exact prompts and raw outputs. Few-shot prompting and chain-of-thought did not improve accuracy on these tasks because the zero-shot and direct baselines were already correct. They changed only a subjective urgency label and the visibility of intermediate steps. Explicit schema instructions made the largest difference: strict JSON success rose from 20% to 100% on the five test inputs.
 
 The conclusions are limited by a small sample, a single run per prompt, unconfigurable sampling settings, author-defined expected labels, and the fact that the brief's named model (GPT-6 in ChatGPT) was not the one used. The included prompts allow the same experiments to be repeated on any model and compared.
