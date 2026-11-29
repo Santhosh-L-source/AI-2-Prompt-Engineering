@@ -149,14 +149,15 @@ The expected labels below follow the rubric in Section 2.1.
 
 | Ticket | Expected Category | Expected Urgency | Zero-shot Category | Zero-shot Urgency | Few-shot Category | Few-shot Urgency |
 |---|---|---|---|---|---|---|
-| 1 | BILLING | HIGH | BILLING | MEDIUM | BILLING | HIGH |
+| 1 | BILLING | HIGH | BILLING | MEDIUM | BILLING | MEDIUM|
 | 2 | BUG | HIGH | BUG | HIGH | BUG | HIGH |
 | 3 | FEATURE_REQUEST | LOW | FEATURE_REQUEST | LOW | FEATURE_REQUEST | LOW |
-| 4 | ACCOUNT | HIGH | ACCOUNT | HIGH | ACCOUNT | MEDIUM |
+| 4 | ACCOUNT | HIGH | ACCOUNT | HIGH | ACCOUNT | HIGH |
 | 5 | BILLING | LOW | BILLING | LOW | BILLING | LOW |
 
+
 | Evaluation measure | Zero-shot | Few-shot (4 examples) |
-|---|---:|---:|
+|---|---|---|
 | Correct categories | 5/5 (100%) | 5/5 (100%) |
 | Correct urgency labels | 5/5 (100%) | 5/5 (100%) |
 | Exact category-and-urgency matches | 5/5 (100%) | 5/5 (100%) |
