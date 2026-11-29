@@ -147,13 +147,13 @@ BILLING | LOW
 
 The expected labels below follow the rubric in Section 2.1.
 
-| Ticket | Expected label | Zero-shot output | Few-shot output |
-|---|---|---|---|
-| 1 | BILLING \| MEDIUM | BILLING \| MEDIUM | BILLING \| MEDIUM |
-| 2 | BUG \| HIGH | BUG \| HIGH | BUG \| HIGH |
-| 3 | FEATURE_REQUEST \| LOW | FEATURE_REQUEST \| LOW | FEATURE_REQUEST \| LOW |
-| 4 | ACCOUNT \| HIGH | ACCOUNT \| HIGH | ACCOUNT \| HIGH |
-| 5 | BILLING \| LOW | BILLING \| LOW | BILLING \| LOW |
+| Ticket | Expected Category | Expected Urgency | Zero-shot Category | Zero-shot Urgency | Few-shot Category | Few-shot Urgency |
+|---|---|---|---|---|---|---|
+| 1 | BILLING | HIGH | BILLING | MEDIUM | BILLING | HIGH |
+| 2 | BUG | HIGH | BUG | HIGH | BUG | HIGH |
+| 3 | FEATURE_REQUEST | LOW | FEATURE_REQUEST | LOW | FEATURE_REQUEST | LOW |
+| 4 | ACCOUNT | HIGH | ACCOUNT | HIGH | ACCOUNT | MEDIUM |
+| 5 | BILLING | LOW | BILLING | LOW | BILLING | LOW |
 
 | Evaluation measure | Zero-shot | Few-shot (4 examples) |
 |---|---:|---:|
@@ -269,11 +269,20 @@ The first input is written with an explicit date to avoid a conflict between the
 **Prompt**
 
 ```text
-Extract the person or vendor name, date, amount, and currency from the
-following text. Return the result as JSON. Use a suitable key for each
-piece of information. Do not include an explanation.
+Extract the following transaction information from the text:
 
-Input: "<INPUT>"
+1. Person or vendor name
+2. Transaction date
+3. Transaction amount
+4. Currency
+
+Return the extracted information as JSON.
+
+Do not use a predefined JSON schema.
+Do not provide examples.
+Do not include explanations.
+
+Input: "<input text>"
 ```
 
 **Raw output – Input 1**
